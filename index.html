@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mood Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #191919;
+    --surface: #202020;
+    --surface2: #2a2a2a;
+    --surface3: #313131;
+    --border: #333333;
+    --border2: #3d3d3d;
+    --text: #ffffffd9;
+    --text2: #ffffff99;
+    --text3: #ffffff55;
+    --accent: #ffffff18;
+    --accent-hover: #ffffff22;
+    --selected: #ffffff14;
+    --radius: 6px;
+    --radius-sm: 4px;
+  }
+
+  body {
+    font-family: -apple-system, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 20px 36px;
+    font-size: 14px;
+  }
+
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .month-badge {
+    font-size: 12px;
+    color: var(--text3);
+    text-transform: capitalize;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+
+  .tab {
+    padding: 6px 14px 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    transition: color 0.15s;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    font-family: inherit;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+
+  /* WEEK NAV */
+  .week-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .week-range { font-size: 12px; color: var(--text2); }
+  .icon-btn {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    border-radius: var(--radius-sm);
+    width: 26px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    transition: background 0.12s, color 0.12s;
+  }
+  .icon-btn:hover { background: var(--surface2); color: var(--text); }
+
+  /* DAYS GRID */
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  .day-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .day-card:hover { background: var(--surface2); }
+  .day-card.selected { background: var(--surface2); border-color: var(--border2); }
+  .day-card.today { border-color: var(--text3); }
+
+  .day-name { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+  .day-num { font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 7px; }
+  .day-emoji { font-size: 20px; min-height: 24px; display: flex; align-items: center; justify-content: center; }
+  .day-card.today .day-num { color: var(--text); }
+
+  /* MOOD SECTION */
+  .mood-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 0;
+  }
+
+  .mood-label-row {
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 12px;
+  }
+
+  .moods-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .mood-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 9px 4px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    cursor: pointer;
+    transition: all 0.12s;
+    font-family: inherit;
+  }
+  .mood-btn:hover { background: var(--surface3); }
+  .mood-btn.active { border-color: var(--border2); background: var(--surface3); }
+
+  .mood-emoji-big { font-size: 24px; line-height: 1; }
+  .mood-tag { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.4px; }
+  .mood-btn.active .mood-tag { color: var(--text2); }
+
+  .divider { height: 1px; background: var(--border); margin: 0 0 12px; }
+
+  .note-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 0 0 8px;
+    resize: none;
+    outline: none;
+    margin-bottom: 14px;
+  }
+  .note-input::placeholder { color: var(--text3); }
+  .note-input:focus { border-bottom-color: var(--border2); }
+
+  .save-btn {
+    width: 100%;
+    padding: 9px;
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .save-btn:hover { background: var(--accent-hover); }
+  .save-btn:active { opacity: 0.8; }
+
+  /* MONTHLY */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .month-title { font-size: 14px; font-weight: 600; text-transform: capitalize; }
+
+  .month-grid-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+  .month-day-name {
+    text-align: center;
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 0;
+  }
+
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+
+  .month-cell {
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .month-cell:hover { background: var(--surface2); }
+  .month-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+  .month-cell.today-cell { border-color: var(--border2); }
+  .cell-num { font-size: 9px; color: var(--text3); margin-bottom: 1px; }
+  .cell-emoji { font-size: 16px; line-height: 1; }
+  .month-cell.has-mood .cell-num { color: var(--text2); }
+
+  /* STATS */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .stat-num { font-size: 20px; margin-bottom: 3px; line-height: 1; }
+  .stat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.4px; }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text2); }
+  .legend-emoji { font-size: 14px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 12px;
+    opacity: 0;
+    transition: all 0.25s;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .hidden { display: none; }
+
+  .selected-label {
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 12px;
+    min-height: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Mood Tracker</h1>
+  <span class="month-badge" id="current-month-label"></span>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('weekly', this)">Semana</button>
+  <button class="tab" onclick="switchTab('monthly', this)">Mes</button>
+</div>
+
+<!-- WEEKLY -->
+<div id="weekly-view">
+  <div class="week-nav">
+    <button class="icon-btn" onclick="prevWeek()">‹</button>
+    <span class="week-range" id="week-range-label"></span>
+    <button class="icon-btn" onclick="nextWeek()">›</button>
+  </div>
+
+  <div class="days-grid" id="days-grid"></div>
+
+  <div class="mood-section">
+    <div class="mood-label-row">Estado de ánimo</div>
+    <div class="selected-label" id="selected-day-label">← Seleccioná un día</div>
+    <div class="moods-row" id="moods-row"></div>
+    <div class="divider"></div>
+    <textarea class="note-input" id="note-input" rows="2" placeholder="Nota del día (opcional)…"></textarea>
+    <button class="save-btn" onclick="saveMood()">Guardar</button>
+  </div>
+</div>
+
+<!-- MONTHLY -->
+<div id="monthly-view" class="hidden">
+  <div class="month-nav">
+    <button class="icon-btn" onclick="prevMonth()">‹</button>
+    <span class="month-title" id="month-title"></span>
+    <button class="icon-btn" onclick="nextMonth()">›</button>
+  </div>
+  <div class="month-grid-header" id="month-grid-header"></div>
+  <div class="month-grid" id="month-grid"></div>
+  <div class="stats-row" id="stats-row"></div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MOODS = [
+  { emoji: '😄', label: 'Genial',   score: 5 },
+  { emoji: '😊', label: 'Bien',     score: 4 },
+  { emoji: '😐', label: 'Normal',   score: 3 },
+  { emoji: '😔', label: 'Bajo',     score: 2 },
+  { emoji: '😢', label: 'Mal',      score: 1 },
+  { emoji: '😡', label: 'Enojado',  score: 1 },
+  { emoji: '😴', label: 'Cansado',  score: 2 },
+  { emoji: '😰', label: 'Ansioso',  score: 2 },
+  { emoji: '🥰', label: 'Amado',    score: 5 },
+  { emoji: '🤒', label: 'Enfermo',  score: 1 },
+];
+
+const DAYS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+let data = {};
+let selectedDate = null;
+let selectedMood = null;
+let weekOffset = 0;
+let viewMonth = new Date();
+
+function loadData() { try { return JSON.parse(localStorage.getItem('moodtracker_v2') || '{}'); } catch(e) { return {}; } }
+function saveData() { try { localStorage.setItem('moodtracker_v2', JSON.stringify(data)); } catch(e) {} }
+function dateKey(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function today() { return new Date(); }
+function fmt(d) { return `${d.getDate()} ${MONTHS[d.getMonth()]}`; }
+
+function getWeekStart(offset) {
+  const d = today();
+  const start = new Date(d);
+  start.setDate(d.getDate() - d.getDay() + offset * 7);
+  start.setHours(0,0,0,0);
+  return start;
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('weekly-view').classList.toggle('hidden', tab !== 'weekly');
+  document.getElementById('monthly-view').classList.toggle('hidden', tab !== 'monthly');
+  if (tab === 'monthly') renderMonthly();
+}
+
+function renderWeekly() {
+  const ws = getWeekStart(weekOffset);
+  const we = new Date(ws); we.setDate(ws.getDate() + 6);
+  document.getElementById('week-range-label').textContent = `${fmt(ws)} – ${fmt(we)}`;
+
+  const grid = document.getElementById('days-grid');
+  grid.innerHTML = '';
+  const todayKey = dateKey(today());
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(ws); d.setDate(ws.getDate() + i);
+    const key = dateKey(d);
+    const entry = data[key];
+    const card = document.createElement('div');
+    card.className = 'day-card' +
+      (key === todayKey ? ' today' : '') +
+      (key === selectedDate ? ' selected' : '');
+    card.innerHTML = `<div class="day-name">${DAYS[d.getDay()]}</div><div class="day-num">${d.getDate()}</div><div class="day-emoji">${entry ? entry.emoji : ''}</div>`;
+    card.onclick = () => selectDay(key, d);
+    grid.appendChild(card);
+  }
+
+  renderMoodPicker();
+}
+
+function selectDay(key, d) {
+  selectedDate = key;
+  selectedMood = data[key]?.emoji || null;
+  document.getElementById('selected-day-label').textContent =
+    `${DAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
+  document.getElementById('note-input').value = data[key]?.note || '';
+  renderWeekly();
+}
+
+function renderMoodPicker() {
+  const row = document.getElementById('moods-row');
+  row.innerHTML = '';
+  MOODS.forEach(m => {
+    const btn = document.createElement('button');
+    btn.className = 'mood-btn' + (selectedMood === m.emoji ? ' active' : '');
+    btn.innerHTML = `<span class="mood-emoji-big">${m.emoji}</span><span class="mood-tag">${m.label}</span>`;
+    btn.onclick = () => { selectedMood = m.emoji; renderMoodPicker(); };
+    row.appendChild(btn);
+  });
+}
+
+function saveMood() {
+  if (!selectedDate) { showToast('Seleccioná un día primero'); return; }
+  if (!selectedMood) { showToast('Elegí un estado de ánimo'); return; }
+  const note = document.getElementById('note-input').value.trim();
+  const info = MOODS.find(m => m.emoji === selectedMood);
+  data[selectedDate] = { emoji: selectedMood, note, score: info?.score ?? 3 };
+  saveData();
+  renderWeekly();
+  showToast('Guardado ✓');
+}
+
+function prevWeek() { weekOffset--; selectedDate = null; selectedMood = null; renderWeekly(); }
+function nextWeek() { weekOffset++; selectedDate = null; selectedMood = null; renderWeekly(); }
+
+function renderMonthly() {
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  document.getElementById('month-title').textContent = `${MONTHS[m]} ${y}`;
+  document.getElementById('month-grid-header').innerHTML = DAYS.map(d => `<div class="month-day-name">${d}</div>`).join('');
+
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const todayKey = dateKey(today());
+  const grid = document.getElementById('month-grid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < firstDay; i++) {
+    const el = document.createElement('div'); el.className = 'month-cell empty'; grid.appendChild(el);
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = dateKey(new Date(y, m, day));
+    const entry = data[key];
+    const el = document.createElement('div');
+    el.className = 'month-cell' + (key === todayKey ? ' today-cell' : '') + (entry ? ' has-mood' : '');
+    el.innerHTML = `<span class="cell-num">${day}</span><span class="cell-emoji">${entry ? entry.emoji : ''}</span>`;
+    if (entry?.note) el.title = entry.note;
+    grid.appendChild(el);
+  }
+
+  renderStats(y, m, daysInMonth);
+  renderLegend(y, m, daysInMonth);
+}
+
+function renderStats(y, m, daysInMonth) {
+  let logged = 0, total = 0;
+  const count = {};
+  for (let d = 1; d <= daysInMonth; d++) {
+    const e = data[dateKey(new Date(y, m, d))];
+    if (e) { logged++; total += e.score ?? 3; count[e.emoji] = (count[e.emoji]||0)+1; }
+  }
+  const best = Object.keys(count).length ? Object.entries(count).sort((a,b)=>b[1]-a[1])[0][0] : '—';
+  const avg = logged ? total/logged : 0;
+  const avgEmoji = !logged ? '—' : avg>=4.5?'😄':avg>=3.5?'😊':avg>=2.5?'😐':avg>=1.5?'😔':'😢';
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${logged}</div><div class="stat-label">registrados</div></div>
+    <div class="stat-card"><div class="stat-num">${best}</div><div class="stat-label">más frecuente</div></div>
+    <div class="stat-card"><div class="stat-num">${avgEmoji}</div><div class="stat-label">promedio</div></div>
+  `;
+}
+
+function renderLegend(y, m, daysInMonth) {
+  const seen = new Set();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const e = data[dateKey(new Date(y, m, d))];
+    if (e) seen.add(e.emoji);
+  }
+  const items = MOODS.filter(x => seen.has(x.emoji));
+  document.getElementById('legend').innerHTML = items.map(x =>
+    `<div class="legend-item"><span class="legend-emoji">${x.emoji}</span><span>${x.label}</span></div>`
+  ).join('');
+}
+
+function prevMonth() { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()-1, 1); renderMonthly(); }
+function nextMonth() { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()+1, 1); renderMonthly(); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+data = loadData();
+document.getElementById('current-month-label').textContent = `${MONTHS[today().getMonth()]} ${today().getFullYear()}`;
+renderWeekly();
+</script>
+</body>
+</html>
